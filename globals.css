@@ -1,0 +1,68 @@
+# リトパンAI Ver.1.0
+
+草加リトルパンサーズ専用の、スマホ向け試合分析Webアプリです。
+
+## 実装済み
+
+- スコアラーの試合経過貼り付け
+- AIによるMVP、勝因・敗因、相手傾向、次戦提言
+- OpenAI未接続時の端末内フォールバック解析
+- 試合履歴の端末保存
+- 打順提案
+- 継投提案
+- PWA用manifest
+- Supabase用テーブル・RLS設計
+- Vercel対応のNext.js App Router構成
+
+## 1. ローカル起動
+
+Node.js 20以上を用意します。
+
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+ブラウザで `http://localhost:3000` を開きます。
+
+## 2. OpenAI接続
+
+`.env.local` に設定します。
+
+```env
+OPENAI_API_KEY=...
+OPENAI_MODEL=gpt-5-mini
+```
+
+APIキーはブラウザ側に置かず、Next.jsのRoute Handlerからだけ呼び出します。
+
+## 3. Vercel公開
+
+1. このフォルダをGitHubの新規リポジトリへアップロード
+2. Vercelで「Add New Project」
+3. GitHubリポジトリを選択
+4. Environment Variablesへ `OPENAI_API_KEY` と `OPENAI_MODEL` を登録
+5. Deploy
+
+## 4. Supabase保存を有効にする準備
+
+1. Supabaseでプロジェクトを作成
+2. SQL Editorで `supabase/schema.sql` を実行
+3. Vercelの環境変数に以下を設定
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
+SUPABASE_SERVICE_ROLE_KEY=...
+```
+
+現状のVer.1.0は、すぐ動かせるよう試合履歴を端末内に保存します。
+次の更新でログインとSupabase同期を接続できます。
+
+## セキュリティ
+
+- OpenAI APIキーはサーバー側だけで使用
+- 入力値をZodで検証
+- SupabaseはRLS前提
+- 選手への人格評価を避け、プレー内容のみを分析

@@ -1,0 +1,64 @@
+export type Player = {
+  name: string;
+  obp: number;
+  avg: number;
+  slg: number;
+  recent: number;
+  speed: number;
+  bunt: number;
+  rbi: number;
+  pitcher?: boolean;
+  control?: number;
+  fielding?: number;
+  health?: number;
+};
+
+export const defaultPlayers: Player[] = [
+  { name:"竹花 凛翔", obp:.570, avg:.390, slg:.520, recent:.78, speed:.85, bunt:.90, rbi:6 },
+  { name:"福本 悠吾", obp:.510, avg:.390, slg:.560, recent:.82, speed:.90, bunt:.85, rbi:7, pitcher:true, control:.82, fielding:.85, health:1 },
+  { name:"石塚 晃大", obp:.628, avg:.470, slg:1.156, recent:.72, speed:.88, bunt:.85, rbi:8, pitcher:true, control:.58, fielding:.92, health:.72 },
+  { name:"宇多 俊太", obp:.430, avg:.350, slg:.706, recent:.80, speed:.45, bunt:.30, rbi:10, pitcher:true, control:.58, fielding:.45, health:1 },
+  { name:"佐藤 孝太郎", obp:.450, avg:.360, slg:.500, recent:.68, speed:.90, bunt:.65, rbi:7, pitcher:true, control:.62, fielding:.70, health:1 },
+  { name:"中村 駿仁", obp:.420, avg:.330, slg:.420, recent:.74, speed:.95, bunt:.88, rbi:4, pitcher:true, control:.55, fielding:.90, health:1 },
+  { name:"知念 翼", obp:.500, avg:.400, slg:.650, recent:.64, speed:.40, bunt:.50, rbi:4, pitcher:true, control:.60, fielding:.65, health:1 },
+  { name:"竹内 晴真", obp:.360, avg:.280, slg:.410, recent:.62, speed:.88, bunt:.62, rbi:3, pitcher:true, control:.67, fielding:.72, health:1 },
+  { name:"藤山 想", obp:.390, avg:.270, slg:.330, recent:.66, speed:.82, bunt:.80, rbi:2 },
+  { name:"八木下 大海", obp:.330, avg:.250, slg:.320, recent:.55, speed:.60, bunt:.50, rbi:2 },
+];
+
+export function buildLineup(players: Player[], mode: string) {
+  const score = (p: Player) => {
+    let s = p.obp*30 + p.slg*25 + p.avg*12 + p.rbi*1.1 + p.recent*18 + p.speed*6 + p.bunt*4;
+    if (mode === "onbase") s += p.obp*25 + p.bunt*6;
+    if (mode === "power") s += p.slg*28 + p.rbi*1.4;
+    if (mode === "speed") s += p.speed*18 + p.bunt*8;
+    return s;
+  };
+  const ranked = [...players].sort((a,b)=>score(b)-score(a));
+  const leadoff = [...players].sort((a,b)=>(b.obp+b.speed*.2)-(a.obp+a.speed*.2))[0];
+  const power = [...players].sort((a,b)=>(b.slg+b.rbi*.02)-(a.slg+a.rbi*.02));
+  const order: Player[] = [];
+  const add = (p?: Player) => { if (p && !order.includes(p)) order.push(p); };
+  add(leadoff);
+  add(ranked.find(p=>p.bunt>.75 && p.speed>.75));
+  add(power[1]);
+  add(power[0]);
+  ranked.forEach(add);
+  return order.slice(0,9).map((p,i)=>({
+    ...p,
+    role: i===0?"出塁":i===1?"つなぎ":i===3?"主砲":"総合",
+    reason: `出塁率 ${p.obp.toFixed(3)}／長打率 ${p.slg.toFixed(3)}／状態 ${Math.round(p.recent*100)}%`,
+  }));
+}
+
+export function buildPitchPlan(players: Player[]) {
+  const pitchers = players.filter(p=>p.pitcher).map(p=>({
+    ...p,
+    score:(p.control??0)*40+(p.fielding??0)*20+(p.health??0)*30
+  })).sort((a,b)=>b.score-a.score);
+  return [
+    { role:"先発", name:pitchers[0]?.name ?? "未設定", innings:"1〜4回・35〜45球", reason:"制球、守備、健康状態の総合評価。" },
+    { role:"第2投手", name:pitchers[1]?.name ?? "未設定", innings:"4〜5回・15〜25球", reason:"先発降板後の安定と火消しを担当。" },
+    { role:"終盤", name:"宇多 俊太", innings:"5〜6回・10〜20球", reason:"短いイニングで球威を活かす。" },
+  ];
+}
